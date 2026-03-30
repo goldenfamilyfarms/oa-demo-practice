@@ -5,7 +5,9 @@
 //
 // Required env vars (set in .env, passed via docker-compose.yml):
 //   GRAFANA_CLOUD_MIMIR_URL, GRAFANA_CLOUD_LOKI_URL, GRAFANA_CLOUD_TEMPO_URL
-//   GRAFANA_CLOUD_API_KEY, GRAFANA_CLOUD_USER_ID
+//   GRAFANA_CLOUD_USER_ID, GRAFANA_CLOUD_API_KEY          (Mimir)
+//   GRAFANA_CLOUD_LOKI_USER_ID, GRAFANA_CLOUD_LOKI_API_KEY (Loki)
+//   GRAFANA_CLOUD_TEMPO_USER_ID, GRAFANA_CLOUD_TEMPO_API_KEY (Tempo)
 //   CLUSTER_NAME, ENVIRONMENT
 // ============================================================================
 
@@ -154,8 +156,8 @@ otelcol.exporter.otlp "tempo" {
 }
 
 otelcol.auth.basic "grafana_cloud" {
-  username = env("GRAFANA_CLOUD_USER_ID")
-  password = env("GRAFANA_CLOUD_API_KEY")
+  username = env("GRAFANA_CLOUD_TEMPO_USER_ID")
+  password = env("GRAFANA_CLOUD_TEMPO_API_KEY")
 }
 
 // ---------------------------------------------------------------------------
@@ -286,8 +288,8 @@ loki.write "grafana_cloud" {
     url = env("GRAFANA_CLOUD_LOKI_URL")
 
     basic_auth {
-      username = env("GRAFANA_CLOUD_USER_ID")
-      password = env("GRAFANA_CLOUD_API_KEY")
+      username = env("GRAFANA_CLOUD_LOKI_USER_ID")
+      password = env("GRAFANA_CLOUD_LOKI_API_KEY")
     }
   }
 }
