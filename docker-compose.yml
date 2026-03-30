@@ -1,0 +1,152 @@
+# Ensemble Observability Demo — Local Docker Compose
+# Runs all 5 microservices + Grafana Alloy, shipping telemetry to Grafana Cloud.
+#
+# Prerequisites:
+#   - Docker + Docker Compose
+#   - .env file with Grafana Cloud credentials (copy from .env.example)
+#
+# Usage:
+#   docker compose up --build -d
+#   docker compose down
+#
+# Load tests (run from host):
+#   k6 run --env BASE_URL=http://localhost:8080 load-tests/normal.js
+#   k6 run --env BASE_URL=http://localhost:8080 load-tests/peak.js
+#   k6 run --env BASE_URL=http://localhost:8080 load-tests/degraded.js
+
+services:
+  # ─── Frontend (port 8080) ──────────────────────────────────────────────────
+  frontend:
+    build:
+      context: .
+      dockerfile: services/frontend/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      OTEL_SERVICE_NAME: frontend
+      OTEL_EXPORTER_OTLP_ENDPOINT: alloy:4317
+      API_GATEWAY_URL: http://api-gateway:8081
+      ERROR_RATE: "0.0"
+      LATENCY_MS: "0"
+    depends_on:
+      - api-gateway
+      - alloy
+    labels:
+      app: frontend
+      tier: web
+      cluster: aks-primary
+    restart: unless-stopped
+
+  # ─── API Gateway (port 8081) ───────────────────────────────────────────────
+  api-gateway:
+    build:
+      context: .
+      dockerfile: services/api-gateway/Dockerfile
+    ports:
+      - "8081:8081"
+    environment:
+      OTEL_SERVICE_NAME: api-gateway
+      OTEL_EXPORTER_OTLP_ENDPOINT: alloy:4317
+      PRODUCT_CATALOG_URL: http://product-catalog:8082
+      CART_CHECKOUT_URL: http://cart-checkout:8083
+      ERROR_RATE: "0.0"
+      LATENCY_MS: "0"
+    depends_on:
+      - product-catalog
+      - cart-checkout
+      - alloy
+    labels:
+      app: api-gateway
+      tier: backend
+      cluster: aks-primary
+    restart: unless-stopped
+
+  # ─── Product Catalog (port 8082) ───────────────────────────────────────────
+  product-catalog:
+    build:
+      context: .
+      dockerfile: services/product-catalog/Dockerfile
+    ports:
+      - "8082:8082"
+    environment:
+      OTEL_SERVICE_NAME: product-catalog
+      OTEL_EXPORTER_OTLP_ENDPOINT: alloy:4317
+      ERROR_RATE: "0.0"
+      LATENCY_MS: "0"
+    depends_on:
+      - alloy
+    labels:
+      app: product-catalog
+      tier: backend
+      cluster: aks-primary
+    restart: unless-stopped
+
+  # ─── Cart / Checkout (port 8083) ─────────────────────────────────────────
+  cart-checkout:
+    build:
+      context: .
+      dockerfile: services/cart-checkout/Dockerfile
+    ports:
+      - "8083:8083"
+    environment:
+      OTEL_SERVICE_NAME: cart-checkout
+      OTEL_EXPORTER_OTLP_ENDPOINT: alloy:4317
+      PAYMENT_URL: http://payment:8084
+      ERROR_RATE: "0.0"
+      LATENCY_MS: "0"
+    depends_on:
+      - payment
+      - alloy
+    labels:
+      app: cart-checkout
+      tier: backend
+      cluster: aks-primary
+    restart: unless-stopped
+
+  # ─── Payment Service (port 8084) ──────────────────────────────────────────
+  # Primary fault injection target for degraded demo scenario.
+  # Set ERROR_RATE=0.30 and LATENCY_MS=2000 to simulate Black Friday degradation.
+  payment:
+    build:
+      context: .
+      dockerfile: services/payment/Dockerfile
+    ports:
+      - "8084:8084"
+    environment:
+      OTEL_SERVICE_NAME: payment
+      OTEL_EXPORTER_OTLP_ENDPOINT: alloy:4317
+      ERROR_RATE: "0.0"
+      LATENCY_MS: "0"
+    depends_on:
+      - alloy
+    labels:
+      app: payment
+      tier: backend
+      cluster: aks-primary
+    restart: unless-stopped
+
+  # ─── Grafana Alloy (telemetry collector) ──────────────────────────────────
+  # Scrapes Prometheus metrics from all services, receives OTLP traces,
+  # collects Docker logs, and forwards everything to Grafana Cloud.
+  alloy:
+    image: grafana/alloy:v1.5.1
+    ports:
+      - "4317:4317"   # OTLP gRPC
+      - "4318:4318"   # OTLP HTTP
+      - "12345:12345" # Alloy UI
+    volumes:
+      - ./grafana/alloy/config.local.alloy:/etc/alloy/config.alloy
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command:
+      - run
+      - /etc/alloy/config.alloy
+      - --server.http.listen-addr=0.0.0.0:12345
+    environment:
+      GRAFANA_CLOUD_MIMIR_URL: ${GRAFANA_CLOUD_MIMIR_URL}
+      GRAFANA_CLOUD_LOKI_URL: ${GRAFANA_CLOUD_LOKI_URL}
+      GRAFANA_CLOUD_TEMPO_URL: ${GRAFANA_CLOUD_TEMPO_URL}
+      GRAFANA_CLOUD_API_KEY: ${GRAFANA_CLOUD_API_KEY}
+      GRAFANA_CLOUD_USER_ID: ${GRAFANA_CLOUD_USER_ID}
+      CLUSTER_NAME: ${CLUSTER_NAME:-aks-primary}
+      ENVIRONMENT: ${ENVIRONMENT:-demo}
+    restart: unless-stopped

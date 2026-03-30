@@ -1,0 +1,14 @@
+# Overlay for degraded/Black Friday scenario.
+# Injects 30% error rate and 2s latency into the payment service.
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.degraded.yml up -d payment
+#
+# To recover:
+#   docker compose up -d payment
+
+services:
+  payment:
+    environment:
+      ERROR_RATE: "0.30"
+      LATENCY_MS: "2000"

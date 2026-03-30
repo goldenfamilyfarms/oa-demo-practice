@@ -1,0 +1,23 @@
+# AKS Primary cluster overrides
+# All 6 services enabled
+
+cluster: aks-primary
+namespace: aks-primary
+
+frontend:
+  replicas: 2
+
+apiGateway:
+  replicas: 2
+
+productCatalog:
+  replicas: 2
+
+cartCheckout:
+  replicas: 2
+
+payment:
+  replicas: 2
+
+database:
+  replicas: 1

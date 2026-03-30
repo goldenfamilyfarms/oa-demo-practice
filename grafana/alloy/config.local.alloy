@@ -1,0 +1,293 @@
+// ============================================================================
+// Grafana Alloy — Local Docker Compose Configuration
+// Static targets for local development (no Kubernetes discovery).
+// Ships metrics → Mimir, logs → Loki, traces → Tempo in Grafana Cloud.
+//
+// Required env vars (set in .env, passed via docker-compose.yml):
+//   GRAFANA_CLOUD_MIMIR_URL, GRAFANA_CLOUD_LOKI_URL, GRAFANA_CLOUD_TEMPO_URL
+//   GRAFANA_CLOUD_API_KEY, GRAFANA_CLOUD_USER_ID
+//   CLUSTER_NAME, ENVIRONMENT
+// ============================================================================
+
+// ---------------------------------------------------------------------------
+// 1. Prometheus Scrape — Static Targets (Docker Compose services)
+// ---------------------------------------------------------------------------
+
+prometheus.scrape "frontend" {
+  targets = [{
+    __address__ = "frontend:8080",
+    service     = "frontend",
+    namespace   = "aks-primary",
+    cluster     = env("CLUSTER_NAME"),
+  }]
+  forward_to      = [prometheus.relabel.add_labels.receiver]
+  scrape_interval = "15s"
+  metrics_path    = "/metrics"
+}
+
+prometheus.scrape "api_gateway" {
+  targets = [{
+    __address__ = "api-gateway:8081",
+    service     = "api-gateway",
+    namespace   = "aks-primary",
+    cluster     = env("CLUSTER_NAME"),
+  }]
+  forward_to      = [prometheus.relabel.add_labels.receiver]
+  scrape_interval = "15s"
+  metrics_path    = "/metrics"
+}
+
+prometheus.scrape "product_catalog" {
+  targets = [{
+    __address__ = "product-catalog:8082",
+    service     = "product-catalog",
+    namespace   = "aks-primary",
+    cluster     = env("CLUSTER_NAME"),
+  }]
+  forward_to      = [prometheus.relabel.add_labels.receiver]
+  scrape_interval = "15s"
+  metrics_path    = "/metrics"
+}
+
+prometheus.scrape "cart_checkout" {
+  targets = [{
+    __address__ = "cart-checkout:8083",
+    service     = "cart-checkout",
+    namespace   = "aks-primary",
+    cluster     = env("CLUSTER_NAME"),
+  }]
+  forward_to      = [prometheus.relabel.add_labels.receiver]
+  scrape_interval = "15s"
+  metrics_path    = "/metrics"
+}
+
+prometheus.scrape "payment" {
+  targets = [{
+    __address__ = "payment:8084",
+    service     = "payment",
+    namespace   = "aks-primary",
+    cluster     = env("CLUSTER_NAME"),
+  }]
+  forward_to      = [prometheus.relabel.add_labels.receiver]
+  scrape_interval = "15s"
+  metrics_path    = "/metrics"
+}
+
+// ---------------------------------------------------------------------------
+// 2. Prometheus Relabel + Remote Write → Mimir
+// ---------------------------------------------------------------------------
+
+prometheus.relabel "add_labels" {
+  forward_to = [prometheus.remote_write.mimir.receiver]
+
+  rule {
+    target_label = "environment"
+    replacement  = env("ENVIRONMENT")
+    action       = "replace"
+  }
+}
+
+prometheus.remote_write "mimir" {
+  endpoint {
+    url = env("GRAFANA_CLOUD_MIMIR_URL")
+
+    basic_auth {
+      username = env("GRAFANA_CLOUD_USER_ID")
+      password = env("GRAFANA_CLOUD_API_KEY")
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 3. OTLP Receiver → Tempo (Traces)
+//    Services send OTLP traces to Alloy on grpc:4317 and http:4318.
+// ---------------------------------------------------------------------------
+
+otelcol.receiver.otlp "default" {
+  grpc {
+    endpoint = "0.0.0.0:4317"
+  }
+
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+
+  output {
+    traces = [otelcol.processor.attributes.add_labels.input]
+  }
+}
+
+otelcol.processor.attributes "add_labels" {
+  action {
+    key    = "cluster"
+    value  = env("CLUSTER_NAME")
+    action = "upsert"
+  }
+
+  action {
+    key    = "environment"
+    value  = env("ENVIRONMENT")
+    action = "upsert"
+  }
+
+  output {
+    traces = [otelcol.processor.batch.default.input]
+  }
+}
+
+otelcol.processor.batch "default" {
+  timeout             = "5s"
+  send_batch_size     = 1024
+  send_batch_max_size = 2048
+
+  output {
+    traces = [otelcol.exporter.otlp.tempo.input]
+  }
+}
+
+otelcol.exporter.otlp "tempo" {
+  client {
+    endpoint = env("GRAFANA_CLOUD_TEMPO_URL")
+
+    auth = otelcol.auth.basic.grafana_cloud.handler
+  }
+}
+
+otelcol.auth.basic "grafana_cloud" {
+  username = env("GRAFANA_CLOUD_USER_ID")
+  password = env("GRAFANA_CLOUD_API_KEY")
+}
+
+// ---------------------------------------------------------------------------
+// 4. Docker Log Collection → Loki
+//    Uses discovery.docker to find running containers, then loki.source.docker
+//    to read their stdout/stderr and ship to Grafana Cloud Loki.
+//    Requires Docker socket mounted into the Alloy container.
+// ---------------------------------------------------------------------------
+
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "docker_logs" {
+  targets = discovery.docker.containers.targets
+
+  // Extract container name (strip leading slash)
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+    action        = "replace"
+  }
+
+  // Map container name to service label for Ensemble services
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = ".*frontend.*"
+    target_label  = "service"
+    replacement   = "frontend"
+    action        = "replace"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = ".*api-gateway.*"
+    target_label  = "service"
+    replacement   = "api-gateway"
+    action        = "replace"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = ".*product-catalog.*"
+    target_label  = "service"
+    replacement   = "product-catalog"
+    action        = "replace"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = ".*cart-checkout.*"
+    target_label  = "service"
+    replacement   = "cart-checkout"
+    action        = "replace"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = ".*payment.*"
+    target_label  = "service"
+    replacement   = "payment"
+    action        = "replace"
+  }
+
+  // Drop the alloy container's own logs to avoid noise
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = ".*alloy.*"
+    action        = "drop"
+  }
+
+  // Inject cluster and namespace labels
+  rule {
+    target_label = "cluster"
+    replacement  = env("CLUSTER_NAME")
+    action       = "replace"
+  }
+
+  rule {
+    target_label = "namespace"
+    replacement  = "aks-primary"
+    action       = "replace"
+  }
+
+  rule {
+    target_label = "environment"
+    replacement  = env("ENVIRONMENT")
+    action       = "replace"
+  }
+}
+
+loki.source.docker "ensemble_logs" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.docker_logs.output
+  forward_to = [loki.process.json_parse.receiver]
+}
+
+// Parse structured JSON logs to extract level and traceID for Loki label enrichment
+loki.process "json_parse" {
+  forward_to = [loki.write.grafana_cloud.receiver]
+
+  // Extract level from JSON log body
+  stage.json {
+    expressions = {
+      level    = "level",
+      trace_id = "trace_id",
+    }
+  }
+
+  // Set level as a label (enables {level="error"} queries in Loki)
+  stage.labels {
+    values = {
+      level = "",
+    }
+  }
+
+  // Set traceID as a structured metadata field for Tempo correlation
+  stage.structured_metadata {
+    values = {
+      trace_id = "",
+    }
+  }
+}
+
+loki.write "grafana_cloud" {
+  endpoint {
+    url = env("GRAFANA_CLOUD_LOKI_URL")
+
+    basic_auth {
+      username = env("GRAFANA_CLOUD_USER_ID")
+      password = env("GRAFANA_CLOUD_API_KEY")
+    }
+  }
+}

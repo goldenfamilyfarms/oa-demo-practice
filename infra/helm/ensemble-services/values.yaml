@@ -1,0 +1,119 @@
+# Default values for ensemble-services
+# Override per-cluster via values-aks.yaml or values-aws.yaml
+
+cluster: aks-primary
+namespace: aks-primary
+
+frontend:
+  name: frontend
+  image: ensemble/frontend:latest
+  replicas: 2
+  port: 8080
+  tier: frontend
+  env:
+    OTEL_EXPORTER_OTLP_ENDPOINT: "http://alloy.monitoring:4317"
+    OTEL_SERVICE_NAME: "frontend"
+    ERROR_RATE: "0.0"
+    LATENCY_MS: "0"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+apiGateway:
+  name: api-gateway
+  image: ensemble/api-gateway:latest
+  replicas: 2
+  port: 8081
+  tier: backend
+  env:
+    OTEL_EXPORTER_OTLP_ENDPOINT: "http://alloy.monitoring:4317"
+    OTEL_SERVICE_NAME: "api-gateway"
+    ERROR_RATE: "0.0"
+    LATENCY_MS: "0"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+productCatalog:
+  name: product-catalog
+  image: ensemble/product-catalog:latest
+  replicas: 2
+  port: 8082
+  tier: backend
+  env:
+    OTEL_EXPORTER_OTLP_ENDPOINT: "http://alloy.monitoring:4317"
+    OTEL_SERVICE_NAME: "product-catalog"
+    ERROR_RATE: "0.0"
+    LATENCY_MS: "0"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+cartCheckout:
+  name: cart-checkout
+  image: ensemble/cart-checkout:latest
+  replicas: 2
+  port: 8083
+  tier: backend
+  env:
+    OTEL_EXPORTER_OTLP_ENDPOINT: "http://alloy.monitoring:4317"
+    OTEL_SERVICE_NAME: "cart-checkout"
+    ERROR_RATE: "0.0"
+    LATENCY_MS: "0"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+payment:
+  name: payment
+  image: ensemble/payment:latest
+  replicas: 2
+  port: 8084
+  tier: backend
+  env:
+    OTEL_EXPORTER_OTLP_ENDPOINT: "http://alloy.monitoring:4317"
+    OTEL_SERVICE_NAME: "payment"
+    ERROR_RATE: "0.0"
+    LATENCY_MS: "0"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+database:
+  name: database
+  image: postgres:15-alpine
+  replicas: 1
+  port: 5432
+  tier: data
+  env:
+    OTEL_EXPORTER_OTLP_ENDPOINT: "http://alloy.monitoring:4317"
+    OTEL_SERVICE_NAME: "database"
+    ERROR_RATE: "0.0"
+    LATENCY_MS: "0"
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi

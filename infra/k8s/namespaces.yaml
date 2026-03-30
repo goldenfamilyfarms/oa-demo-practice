@@ -1,0 +1,21 @@
+# Kubernetes Namespace Manifests
+# Applied via kubectl apply -f (used by setup.sh)
+# Separate from Terraform-managed namespace in the AWS module
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: aks-primary
+  labels:
+    cluster: aks-primary
+    environment: demo
+    project: ensemble-observability
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: aws-secondary
+  labels:
+    cluster: aws-secondary
+    environment: demo
+    project: ensemble-observability

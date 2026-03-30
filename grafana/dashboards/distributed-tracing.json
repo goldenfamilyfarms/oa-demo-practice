@@ -1,0 +1,256 @@
+{
+  "uid": "distributed-tracing",
+  "title": "Distributed Tracing",
+  "description": "End-to-end distributed tracing view: service map, trace search, span waterfall, and error trace examples using Grafana Cloud Tempo",
+  "tags": ["ensemble", "demo", "tracing"],
+  "timezone": "browser",
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "fiscalYearStartMonth": 0,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": ["5s", "10s", "30s", "1m", "5m"],
+    "time_options": ["5m", "15m", "1h", "6h", "12h", "24h", "7d"]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "cluster",
+        "type": "query",
+        "datasource": { "type": "tempo", "uid": "grafanacloud-traces" },
+        "query": "label_values(cluster)",
+        "refresh": 2,
+        "includeAll": true,
+        "multi": true,
+        "current": { "text": "All", "value": "$__all" },
+        "sort": 1
+      },
+      {
+        "name": "namespace",
+        "type": "query",
+        "datasource": { "type": "tempo", "uid": "grafanacloud-traces" },
+        "query": "label_values(namespace)",
+        "refresh": 2,
+        "includeAll": true,
+        "multi": true,
+        "current": { "text": "All", "value": "$__all" },
+        "sort": 1
+      },
+      {
+        "name": "service",
+        "type": "query",
+        "datasource": { "type": "tempo", "uid": "grafanacloud-traces" },
+        "query": "label_values(resource.service.name)",
+        "refresh": 2,
+        "includeAll": true,
+        "multi": true,
+        "current": { "text": "All", "value": "$__all" },
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Service Map",
+      "description": "Service dependency graph showing request flow between services. Nodes represent services, edges represent calls.",
+      "type": "nodeGraph",
+      "datasource": { "type": "tempo", "uid": "grafanacloud-traces" },
+      "gridPos": { "h": 12, "w": 24, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "serviceMap",
+          "serviceMapQuery": "{resource.service.name=~\"$service\"}"
+        }
+      ],
+      "options": {
+        "nodes": {
+          "mainStatUnit": "r/sec",
+          "arcs": [
+            { "field": "arc__success", "color": "green" },
+            { "field": "arc__failed", "color": "red" }
+          ]
+        },
+        "edges": {
+          "mainStatUnit": "r/sec"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Trace Search",
+      "description": "Search traces by service, operation, and duration. Click a Trace ID to view the full span waterfall.",
+      "type": "table",
+      "datasource": { "type": "tempo", "uid": "grafanacloud-traces" },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 12 },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "traceqlSearch",
+          "filters": [
+            {
+              "id": "service-name",
+              "tag": "resource.service.name",
+              "operator": "=",
+              "value": ["$service"],
+              "scope": "resource"
+            },
+            {
+              "id": "min-duration",
+              "tag": "duration",
+              "operator": ">",
+              "value": ["100ms"]
+            }
+          ],
+          "limit": 20
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "sortBy": [{ "displayName": "Duration", "desc": true }],
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": { "type": "auto" },
+            "inspect": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "traceID" },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "View Trace",
+                    "url": "/explore?left={\"datasource\":\"grafanacloud-traces\",\"queries\":[{\"refId\":\"A\",\"queryType\":\"traceql\",\"query\":\"${__value.raw}\"}]}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": []
+    },
+    {
+      "id": 3,
+      "title": "Error Traces",
+      "description": "Traces with errors — filtered to status=error. Click a Trace ID to inspect the failing span waterfall.",
+      "type": "table",
+      "datasource": { "type": "tempo", "uid": "grafanacloud-traces" },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 22 },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "traceql",
+          "query": "{resource.service.name=~\"$service\" && status=error}",
+          "limit": 20
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "sortBy": [{ "displayName": "Duration", "desc": true }],
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": { "type": "auto" },
+            "inspect": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "traceID" },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "View Error Trace",
+                    "url": "/explore?left={\"datasource\":\"grafanacloud-traces\",\"queries\":[{\"refId\":\"A\",\"queryType\":\"traceql\",\"query\":\"${__value.raw}\"}]}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "title": "Trace Duration Distribution",
+      "description": "Trace duration over time using TraceQL metrics — shows latency trends and outliers",
+      "type": "timeseries",
+      "datasource": { "type": "tempo", "uid": "grafanacloud-traces" },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 32 },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "traceql",
+          "query": "{resource.service.name=~\"$service\"} | quantile_over_time(duration, 0.5) by (resource.service.name)",
+          "legendFormat": "p50 — {{resource.service.name}}"
+        },
+        {
+          "refId": "B",
+          "queryType": "traceql",
+          "query": "{resource.service.name=~\"$service\"} | quantile_over_time(duration, 0.95) by (resource.service.name)",
+          "legendFormat": "p95 — {{resource.service.name}}"
+        },
+        {
+          "refId": "C",
+          "queryType": "traceql",
+          "query": "{resource.service.name=~\"$service\"} | quantile_over_time(duration, 0.99) by (resource.service.name)",
+          "legendFormat": "p99 — {{resource.service.name}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ns",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "fillOpacity": 10,
+            "pointSize": 5,
+            "showPoints": "auto",
+            "lineWidth": 2,
+            "spanNulls": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "scaleDistribution": { "type": "linear" }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": { "mode": "multi", "sort": "desc" },
+        "legend": { "displayMode": "table", "placement": "right", "calcs": ["mean", "max", "lastNotNull"] }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Span Waterfall",
+      "description": "To view a span waterfall, click a Trace ID in the Trace Search or Error Traces panels above. This will open the trace detail view in Grafana Explore, showing the full span hierarchy with timing, service attribution, and error annotations.",
+      "type": "text",
+      "gridPos": { "h": 4, "w": 24, "x": 0, "y": 40 },
+      "options": {
+        "mode": "markdown",
+        "content": "## 🔍 Span Waterfall\n\nTo view a span waterfall:\n\n1. **Click a Trace ID** in the *Trace Search* or *Error Traces* panels above\n2. The link opens **Grafana Explore** with the selected trace loaded\n3. The waterfall view shows the full **span hierarchy** — timing, service attribution, and error annotations\n\n> **Tip:** Look for spans with error icons (🔴) to quickly identify the root cause of failures across service boundaries."
+      }
+    }
+  ]
+}

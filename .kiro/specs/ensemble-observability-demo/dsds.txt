@@ -1,0 +1,13 @@
+# LOCAL
+az login
+az account set --subscription "33d31809-8603-447b-a998-e9b8b8e92f61"
+
+# LOCAL
+az ad sp create-for-rbac --name "ensemble-terraform-sp" --role Contributor --scopes /subscriptions/33d31809-8603-447b-a998-e9b8b8e92f61
+# LOCAL
+az group create --name ensemble-demo-rg --location southcentralus
+# LOCAL
+export ARM_CLIENT_ID="<appId from step 2>"
+export ARM_CLIENT_SECRET="<password from step 2>"
+export ARM_SUBSCRIPTION_ID="<your subscription id>"
+export ARM_TENANT_ID="<tenant from step 2>"

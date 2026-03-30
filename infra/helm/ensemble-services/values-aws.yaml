@@ -1,0 +1,23 @@
+# AWS Secondary cluster overrides
+# Only frontend and api-gateway enabled; others scaled to 0
+
+cluster: aws-secondary
+namespace: aws-secondary
+
+frontend:
+  replicas: 2
+
+apiGateway:
+  replicas: 2
+
+productCatalog:
+  replicas: 0
+
+cartCheckout:
+  replicas: 0
+
+payment:
+  replicas: 0
+
+database:
+  replicas: 0
