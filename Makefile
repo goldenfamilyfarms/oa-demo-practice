@@ -41,24 +41,19 @@ validate:
 
 ## local-up: Build and start all services locally via Docker Compose
 local-up:
-	@echo "==> Building and starting local environment..."
-	docker compose up --build -d
-	@echo "==> Waiting for services to start..."
-	@sleep 5
-	@echo "==> Health check:"
-	@for port in 8080 8081 8082 8083 8084; do \
-		echo "  Port $$port: $$(curl -s -o /dev/null -w '%{http_code}' http://localhost:$$port/healthz)"; \
-	done
-	@echo "==> Alloy UI: http://localhost:12345"
-	@echo "==> Frontend:  http://localhost:8080"
+	@bash $(SCRIPTS_DIR)/local-setup.sh
 
 ## local-down: Stop all local services
 local-down:
-	docker compose down
+	@bash $(SCRIPTS_DIR)/local-teardown.sh
 
 ## local-logs: Stream logs from all services
 local-logs:
 	docker compose logs -f --tail 100
+
+## local-validate: Run health checks on local environment
+local-validate:
+	@bash $(SCRIPTS_DIR)/local-validate.sh
 
 ## local-degrade: Restart payment service with fault injection (30% errors, 2s latency)
 local-degrade:

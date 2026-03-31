@@ -10,6 +10,28 @@ Ensemble is a large, mid-range clothing retailer with a significant online prese
 
 ---
 
+## 1b. Confirmed Azure Architecture (from Discovery)
+
+The following architecture details were confirmed during the discovery phase:
+
+| Component | Azure Service | Role |
+|---|---|---|
+| CDN | Azure Cloud CDN | Static asset delivery, TLS termination, geographic routing |
+| Frontend | Store Frontend (Azure hosted) | Customer-facing web application |
+| Core Backend | Ensemble Platform App | Central business logic, orchestrates all backend services |
+| Product Sync | Shopify Bulk API | Product catalog synchronization with Shopify |
+| Cache | Azure Cache for Redis | Session management, cart state, hot-path caching |
+| Database | Azure SQL Database | Orders, users, inventory, persistent storage |
+| Workflows | Azure Logic Apps | Workflow automation (order processing, notifications) |
+| Background Jobs | Cloud Jobs API | Async background processing |
+| Search | Search API | Product search and discovery |
+| NLP | Cloud Natural Language API | Content processing and categorization |
+| Payments | 3rd Party Payment Gateway | External payment processing |
+
+This confirms a monolithic-ish platform app pattern (Ensemble Platform App as the central hub) rather than a pure microservices architecture. The Platform App orchestrates calls to specialized Azure services and external APIs.
+
+---
+
 ## 2. Infrastructure Tiers
 
 ### 2.1 CDN / Edge Layer
