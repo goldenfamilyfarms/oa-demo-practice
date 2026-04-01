@@ -1,0 +1,31 @@
+%% ============================================================
+%% SLIDE 3 — THREE TOOLS, THREE SILOS
+%% Export: mmdc -i slide3-three-silos.mmd -o slide3-three-silos.png -s 4
+%% Shows three disconnected monitoring tools with no integration
+%% ============================================================
+
+graph TB
+    subgraph INFLUX ["InfluxDB + Telegraf"]
+        I1["📊 Infra Metrics Only<br/>CPU, Memory, Disk"]
+        I2["🔤 InfluxQL / Flux"]
+        I3["⚠️ Kapacitor Alerts"]
+        I4["📈 Chronograf Dashboards"]
+    end
+
+    subgraph SPLUNK ["Splunk"]
+        S1["📋 Logs Only<br/>Centralized Search"]
+        S2["🔤 SPL"]
+        S3["⚠️ Splunk Alerts"]
+        S4["📈 Splunk Dashboards"]
+    end
+
+    subgraph NEWRELIC ["New Relic"]
+        N1["🔍 APM Traces Only<br/>Partial Coverage"]
+        N2["🔤 NRQL"]
+        N3["⚠️ NR Alerts"]
+        N4["📈 NR Dashboards"]
+    end
+
+    style INFLUX fill:#2c2c2c,stroke:#e74c3c,color:#fff,stroke-width:3px
+    style SPLUNK fill:#2c2c2c,stroke:#e74c3c,color:#fff,stroke-width:3px
+    style NEWRELIC fill:#2c2c2c,stroke:#e74c3c,color:#fff,stroke-width:3px

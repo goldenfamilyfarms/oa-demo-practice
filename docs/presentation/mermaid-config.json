@@ -1,0 +1,24 @@
+{
+  "theme": "dark",
+  "themeVariables": {
+    "background": "#181b1f",
+    "primaryColor": "#3871dc",
+    "primaryTextColor": "#ccccdc",
+    "primaryBorderColor": "#3871dc",
+    "secondaryColor": "#2c2f36",
+    "secondaryTextColor": "#ccccdc",
+    "secondaryBorderColor": "#464c56",
+    "tertiaryColor": "#2c2f36",
+    "tertiaryTextColor": "#ccccdc",
+    "tertiaryBorderColor": "#464c56",
+    "lineColor": "#464c56",
+    "textColor": "#ccccdc",
+    "mainBkg": "#2c2f36",
+    "nodeBorder": "#464c56",
+    "clusterBkg": "#22252b",
+    "clusterBorder": "#464c56",
+    "titleColor": "#ccccdc",
+    "edgeLabelBackground": "#22252b",
+    "nodeTextColor": "#ccccdc"
+  }
+}

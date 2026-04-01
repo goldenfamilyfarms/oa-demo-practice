@@ -1,0 +1,50 @@
+%% ============================================================
+%% SLIDE 10 — DEMO ENVIRONMENT
+%% Export: mmdc -i slide10-demo-env.mmd -o slide10-demo-env.png -s 4
+%% Shows what was built for the live demo
+%% ============================================================
+
+graph LR
+    subgraph SERVICES ["5 Go Microservices"]
+        FE["Frontend<br/>:8080"]
+        AG["API Gateway<br/>:8081"]
+        PC["Product Catalog<br/>:8082"]
+        CC["Cart/Checkout<br/>:8083"]
+        PS["Payment<br/>:8084"]
+    end
+
+    subgraph INSTRUMENTATION ["Instrumentation"]
+        OTEL["OTel SDK<br/>Traces"]
+        PROM["/metrics<br/>Prometheus"]
+        LOGS["JSON Logs<br/>+ traceID"]
+    end
+
+    subgraph COLLECTION ["Collection"]
+        ALLOY["Grafana Alloy<br/>Single Collector"]
+    end
+
+    subgraph CLOUD ["Grafana Cloud Stack"]
+        MIMIR["Mimir"]
+        LOKI["Loki"]
+        TEMPO["Tempo"]
+        DASH["6 Dashboards"]
+        ALERTS["5 Alert Rules"]
+        SLO["1 SLO"]
+    end
+
+    subgraph LOAD ["k6 Load Tests"]
+        K1["normal.js<br/>Baseline"]
+        K2["peak.js<br/>10x Surge"]
+        K3["degraded.js<br/>Payment Failures"]
+    end
+
+    SERVICES --> INSTRUMENTATION
+    INSTRUMENTATION --> ALLOY
+    ALLOY ==> CLOUD
+    LOAD -.->|traffic| SERVICES
+
+    style ALLOY fill:#ff9900,stroke:#cc7a00,color:#fff
+    style MIMIR fill:#7b42bc,stroke:#5a2d91,color:#fff
+    style LOKI fill:#2d9cdb,stroke:#1a7ab5,color:#fff
+    style TEMPO fill:#e74c3c,stroke:#c0392b,color:#fff
+    style SLO fill:#27ae60,stroke:#1e8449,color:#fff

@@ -1,0 +1,75 @@
+%% ============================================================
+%% SLIDE 9 — PROPOSED ARCHITECTURE (Simplified for slide)
+%% Export: mmdc -i slide9-architecture.mmd -o slide9-architecture.png -s 4
+%% Cleaner than the full architecture-diagram.md version
+%% Optimized for readability on a presentation slide
+%% ============================================================
+
+graph TB
+    subgraph INFRA ["Ensemble Infrastructure"]
+        subgraph AKS ["AKS Primary"]
+            FE[Frontend<br/>:8080]
+            AG[API Gateway<br/>:8081]
+            PC[Product Catalog<br/>:8082]
+            CC[Cart/Checkout<br/>:8083]
+            PS[Payment<br/>:8084]
+            DB[(PostgreSQL<br/>:5432)]
+        end
+        subgraph AWS ["AWS Secondary"]
+            FE2[Frontend<br/>Replica]
+            AG2[API Gateway<br/>Replica]
+        end
+    end
+
+    subgraph COLLECT ["Collection Layer"]
+        ALLOY["Grafana Alloy<br/>Single Collector<br/>Metrics + Logs + Traces"]
+    end
+
+    subgraph GC ["Grafana Cloud"]
+        subgraph BACKENDS ["Storage Backends"]
+            MIMIR["Mimir<br/>Metrics · PromQL"]
+            LOKI["Loki<br/>Logs · LogQL"]
+            TEMPO["Tempo<br/>Traces · TraceQL"]
+        end
+        subgraph VIZ ["Visualization & Reliability"]
+            DASH["6 Dashboards"]
+            ALERT["Alerting<br/>5 Rules"]
+            SLO["SLO<br/>99.9% Checkout"]
+            ONCALL["OnCall<br/>Slack + PagerDuty"]
+        end
+    end
+
+    subgraph REPLACED ["Replaced ❌"]
+        OLD1["InfluxDB + Telegraf"]
+        OLD2["Splunk"]
+        OLD3["New Relic"]
+    end
+
+    FE & AG & PC & CC & PS & DB -.->|metrics + logs + traces| ALLOY
+    FE2 & AG2 -.->|metrics + logs + traces| ALLOY
+
+    ALLOY ==>|remote_write| MIMIR
+    ALLOY ==>|push API| LOKI
+    ALLOY ==>|OTLP gRPC| TEMPO
+
+    MIMIR --> DASH & ALERT
+    LOKI --> DASH
+    TEMPO --> DASH
+    ALERT --> SLO
+    ALERT --> ONCALL
+
+    MIMIR -.->|replaces| OLD1
+    LOKI -.->|replaces| OLD2
+    TEMPO -.->|replaces| OLD3
+
+    MIMIR <-.->|exemplars| TEMPO
+    LOKI <-.->|traceID| TEMPO
+
+    style ALLOY fill:#ff9900,stroke:#cc7a00,color:#fff,font-weight:bold
+    style MIMIR fill:#7b42bc,stroke:#5a2d91,color:#fff
+    style LOKI fill:#2d9cdb,stroke:#1a7ab5,color:#fff
+    style TEMPO fill:#e74c3c,stroke:#c0392b,color:#fff
+    style SLO fill:#27ae60,stroke:#1e8449,color:#fff
+    style OLD1 fill:#555,stroke:#333,color:#999
+    style OLD2 fill:#555,stroke:#333,color:#999
+    style OLD3 fill:#555,stroke:#333,color:#999
